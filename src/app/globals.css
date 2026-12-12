@@ -4,36 +4,54 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #FAFAFA;
+  --bg: #F4F5F7;
   --surface: #FFFFFF;
-  --surface-hover: #F4F4F5;
-  --border: #E4E4E7;
+  --surface-hover: #ECEEF2;
+  --border: #E2E5EB;
   --text: #18181B;
+  --text-body: #27272A;
   --text-muted: #52525B;
   --accent: #2563EB;
-  --editor-bg: #12151B;
-  --success: #15803D;
+  --accent-hover: #1D4ED8;
+  --editor-bg: #111622;
+  --console-bg: #0D121B;
+  --code-bg: #E2E8F0;
+  --code-text: #0F172A;
+  --code-border: #CBD5E1;
+  --success: #16A34A;
+  --warning: #D97706;
   --error: #DC2626;
 }
 
 .dark {
-  --bg: #0E1116;
-  --surface: #161B22;
-  --surface-hover: #1F242C;
-  --border: #262C36;
-  --text: #E6EDF3;
-  --text-muted: #8B949E;
-  --accent: #58A6FF;
-  --editor-bg: #0D1117;
-  --success: #3FB950;
-  --error: #F85149;
+  --bg: #0F141F;
+  --surface: #161D2C;
+  --surface-hover: #1E273B;
+  --border: #263147;
+  --text: #E6ECF5;
+  --text-body: #C9D3E3;
+  --text-muted: #8B9BB4;
+  --accent: #3B82F6;
+  --accent-hover: #60A5FA;
+  --editor-bg: #111622;
+  --console-bg: #0D121B;
+  --code-bg: #1E293B;
+  --code-text: #7DD3FC;
+  --code-border: #334155;
+  --success: #22C55E;
+  --warning: #F59E0B;
+  --error: #F87171;
 }
 
 @layer base {
+  html {
+    font-size: 16px;
+  }
+
   html,
   body {
     background-color: var(--bg);
-    color: var(--text);
+    color: var(--text-body);
     font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
   }

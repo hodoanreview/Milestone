@@ -7,6 +7,7 @@ import { useLearningStore } from '@/hooks/useLearningStore';
 import { ContinueBanner } from './ContinueBanner';
 import { TrackList } from './TrackList';
 import { LessonRow } from './LessonRow';
+import { ProgressSummaryCard } from './ProgressSummaryCard';
 
 interface HomeDashboardProps {
   tracks: TrackMeta[];
@@ -47,7 +48,7 @@ export function HomeDashboard({ tracks, lessonsByTrack }: HomeDashboardProps) {
   const continueStats = getTrackStats(continueTrack);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
       <ContinueBanner
         track={continueTrack}
         lesson={lessonsByTrack[continueTrack.slug]?.[continueLessonId]}
@@ -56,48 +57,61 @@ export function HomeDashboard({ tracks, lessonsByTrack }: HomeDashboardProps) {
         totalCount={continueStats.total}
       />
 
-      <TrackList tracks={tracks} getStats={getTrackStats} />
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div className="space-y-8 lg:col-span-8">
+          <TrackList tracks={tracks} getStats={getTrackStats} />
 
-      {tracks.length === 1 && (
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Danh sách bài học · {tracks[0].title}
-            </h2>
-            <Link
-              href={`/tracks/${tracks[0].slug}`}
-              className="text-xs text-[var(--accent)] hover:underline"
-            >
-              Xem bộ lọc chi tiết →
-            </Link>
-          </div>
-          <div className="space-y-6">
-            {tracks[0].modules.map((mod) => (
-              <div key={mod.id}>
-                <h3 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  {mod.title}
-                </h3>
-                <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-                  {mod.lessonIds.map((lessonId) => {
-                    const lesson = lessonsByTrack[tracks[0].slug]?.[lessonId];
-                    if (!lesson) return null;
-                    const prog = store?.progress[makeKey(tracks[0].slug, lessonId)];
-                    return (
-                      <LessonRow
-                        key={lessonId}
-                        trackSlug={tracks[0].slug}
-                        lesson={lesson}
-                        status={prog?.status ?? 'not_started'}
-                        bestQuizScore={prog?.best_quiz_score}
-                      />
-                    );
-                  })}
-                </div>
+          {tracks.length === 1 && (
+            <section>
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Lộ trình · {tracks[0].title}
+                </h2>
+                <Link
+                  href={`/tracks/${tracks[0].slug}`}
+                  className="text-sm text-[var(--accent)] hover:underline"
+                >
+                  Xem bộ lọc chi tiết →
+                </Link>
               </div>
-            ))}
-          </div>
-        </section>
-      )}
+              <div className="space-y-6">
+                {tracks[0].modules.map((mod) => (
+                  <div key={mod.id}>
+                    <h3 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      {mod.title}
+                    </h3>
+                    <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+                      {mod.lessonIds.map((lessonId) => {
+                        const lesson = lessonsByTrack[tracks[0].slug]?.[lessonId];
+                        if (!lesson) return null;
+                        const prog = store?.progress[makeKey(tracks[0].slug, lessonId)];
+                        return (
+                          <LessonRow
+                            key={lessonId}
+                            trackSlug={tracks[0].slug}
+                            lesson={lesson}
+                            status={prog?.status ?? 'not_started'}
+                            bestQuizScore={prog?.best_quiz_score}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <div className="lg:col-span-4">
+          <ProgressSummaryCard
+            store={store}
+            totalLessons={continueStats.total}
+            completedLessons={continueStats.completed}
+            lessonsByTrack={lessonsByTrack}
+          />
+        </div>
+      </div>
     </main>
   );
 }

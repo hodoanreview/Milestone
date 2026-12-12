@@ -157,7 +157,7 @@ export function LessonWorkspace({
                 {leftTab === 'lesson' ? theoryElement : <NotesPanel note={note} noteSavedAt={noteSavedAt} onChange={handleNoteChange} />}
               </div>
             </Panel>
-            <Separator className="w-1 bg-[var(--border)] transition-colors hover:bg-[var(--accent)]" />
+            <Separator className="w-1.5 cursor-col-resize bg-[var(--border)] transition-colors hover:bg-[var(--accent)]" />
             <Panel defaultSize={55} minSize={35} className="flex flex-col">
               <div className="flex h-10 shrink-0 items-center gap-4 border-b border-[var(--border)] bg-[var(--surface)] px-4 text-xs">
                 <button

@@ -18,47 +18,57 @@ export function PracticePanel({
   onCodeChange,
 }: PracticePanelProps) {
   const [outputTab, setOutputTab] = useState<'console' | 'errors' | 'tests'>('console');
+  const lineCount = Math.max(1, code.split('\n').length);
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex h-10 items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-3">
-        <span className="font-mono text-xs text-[var(--text-muted)]">index.ts</span>
+    <div className="flex h-full flex-col bg-[var(--editor-bg)]">
+      <div className="flex h-11 items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4">
+        <span className="font-mono text-sm text-[var(--text-muted)]">index.ts</span>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => onCodeChange(starterCode)}
-            className="rounded px-2 py-1 text-xs text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+            className="rounded-md px-2.5 py-1.5 text-sm text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
           >
             Đặt lại
           </button>
           <button
             type="button"
             title="Sẽ chạy trong iframe sandbox ở Milestone 2"
-            className="inline-flex items-center gap-1 rounded bg-[var(--accent)] px-2.5 py-1 text-xs font-medium text-white hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
           >
-            <Play size={12} strokeWidth={1.5} />
+            <Play size={14} strokeWidth={1.5} />
             <span>Chạy code</span>
           </button>
         </div>
       </div>
 
-      <div className="flex-1 bg-[var(--editor-bg)] p-3">
+      {/* Editor with line numbers */}
+      <div className="flex flex-1 overflow-auto bg-[var(--editor-bg)] py-3">
+        <div
+          aria-hidden="true"
+          className="select-none border-r border-[var(--border)]/50 px-3 text-right font-mono text-[15px] leading-[1.65] text-[var(--text-muted)]/60"
+        >
+          {Array.from({ length: lineCount }, (_, i) => (
+            <div key={i}>{i + 1}</div>
+          ))}
+        </div>
         <textarea
           value={code}
           onChange={(e) => onCodeChange(e.target.value)}
           spellCheck={false}
-          className="h-full min-h-[220px] w-full resize-none bg-transparent font-mono text-sm leading-relaxed text-[#E6EDF3] focus:outline-none"
+          className="min-h-[240px] w-full flex-1 resize-none bg-transparent px-4 font-mono text-[15px] leading-[1.65] text-[#E6ECF5] focus:outline-none"
         />
       </div>
 
-      <div className="h-44 border-t border-[var(--border)] bg-[var(--surface)]">
-        <div className="flex items-center gap-4 border-b border-[var(--border)] px-3 text-xs">
+      <div className="h-48 border-t border-[var(--border)] bg-[var(--console-bg)]">
+        <div className="flex items-center gap-5 border-b border-[var(--border)] bg-[var(--surface)] px-4 text-sm">
           {(['console', 'errors', 'tests'] as const).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setOutputTab(t)}
-              className={`border-b-2 py-2 ${
+              className={`border-b-2 py-2.5 ${
                 outputTab === t
                   ? 'border-[var(--accent)] font-medium text-[var(--accent)]'
                   : 'border-transparent text-[var(--text-muted)]'
@@ -72,11 +82,11 @@ export function PracticePanel({
             </button>
           ))}
         </div>
-        <div className="p-3 font-mono text-xs text-[var(--text-muted)]">
+        <div className="p-4 font-mono text-sm text-[var(--text-muted)]">
           {outputTab === 'console' && 'Sẵn sàng chạy code (Monaco + Sandbox ở Milestone 2).'}
           {outputTab === 'errors' && 'Không có lỗi TypeScript.'}
           {outputTab === 'tests' && (
-            <ul className="space-y-1">
+            <ul className="space-y-1.5">
               {testCases.map((tc) => (
                 <li key={tc.id}>• {tc.description}</li>
               ))}

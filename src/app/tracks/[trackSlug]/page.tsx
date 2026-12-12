@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { Topbar } from '@/components/layout/Topbar';
+import { Footer } from '@/components/layout/Footer';
 import { TrackDetailView } from '@/sections/track/TrackDetailView';
 import { getAllTracks, getTrackBySlug } from '@/content/tracks';
 
@@ -17,9 +18,10 @@ export default async function TrackPage({
   if (!bundle) notFound();
 
   return (
-    <div className="min-h-screen bg-[var(--bg)]">
+    <div className="flex min-h-screen flex-col bg-[var(--bg)]">
       <Topbar />
       <TrackDetailView track={bundle.meta} lessons={bundle.lessons} />
+      <Footer />
     </div>
   );
 }

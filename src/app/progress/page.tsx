@@ -1,4 +1,5 @@
 import { Topbar } from '@/components/layout/Topbar';
+import { Footer } from '@/components/layout/Footer';
 import { ProgressDashboard } from '@/sections/progress/ProgressDashboard';
 import { getAllTracks, getTrackBySlug } from '@/content/tracks';
 import { Lesson } from '@/content/types';
@@ -14,9 +15,10 @@ export default function ProgressPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)]">
+    <div className="flex min-h-screen flex-col bg-[var(--bg)]">
       <Topbar />
       <ProgressDashboard tracks={tracks} lessonsByTrack={lessonsByTrack} />
+      <Footer />
     </div>
   );
 }

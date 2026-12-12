@@ -11,7 +11,7 @@ import {
   makeKey,
   readLocalStore,
   resetAllLearningData,
-} from '@/lib/storage/learning-repository';
+} from '@/features/storage';
 
 interface ProgressDashboardProps {
   tracks: TrackMeta[];
@@ -30,6 +30,20 @@ export function ProgressDashboard({ tracks, lessonsByTrack }: ProgressDashboardP
 
   const visibleTracks =
     selectedTrack === 'all' ? tracks : tracks.filter((t) => t.slug === selectedTrack);
+
+  const allProgress = store ? Object.values(store.progress) : [];
+  const completedCount = allProgress.filter((p) => p.status === 'completed').length;
+  const reviewList = allProgress.filter((p) => p.status === 'needs_review');
+  const quizScores = allProgress
+    .map((p) => p.best_quiz_score)
+    .filter((s): s is number => s !== null);
+  const avgQuiz =
+    quizScores.length > 0
+      ? Math.round(quizScores.reduce((a, b) => a + b, 0) / quizScores.length)
+      : null;
+  const notesList = store
+    ? Object.values(store.notes).filter((n) => n.content.trim().length > 0)
+    : [];
 
   const handleExport = () => {
     const data = exportLearningData();
@@ -65,24 +79,24 @@ export function ProgressDashboard({ tracks, lessonsByTrack }: ProgressDashboardP
   const statusColor = (status?: string) => {
     switch (status) {
       case 'completed':
-        return 'bg-[var(--success)] border-[var(--success)] text-white';
+        return 'bg-[var(--success)]/20 border-[var(--success)] text-[var(--success)]';
       case 'needs_review':
-        return 'bg-amber-500 border-amber-500 text-white';
+        return 'bg-[var(--warning)]/20 border-[var(--warning)] text-[var(--warning)]';
       case 'in_progress':
-        return 'bg-[var(--accent)] border-[var(--accent)] text-white';
+        return 'bg-[var(--accent)]/20 border-[var(--accent)] text-[var(--accent)]';
       default:
-        return 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-muted)]';
+        return 'bg-[var(--bg)] border-[var(--border)] text-[var(--text-muted)]';
     }
   };
 
   return (
-    <main className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-5xl flex-1 space-y-8 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold text-[var(--text)]">Tiến độ &amp; Dữ liệu</h1>
+        <h1 className="text-[28px] font-semibold text-[var(--text)]">Tiến độ &amp; Dữ liệu</h1>
         <select
           value={selectedTrack}
           onChange={(e) => setSelectedTrack(e.target.value)}
-          className="h-9 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]"
+          className="h-10 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]"
         >
           <option value="all">Tất cả khóa học</option>
           {tracks.map((t) => (
@@ -93,93 +107,168 @@ export function ProgressDashboard({ tracks, lessonsByTrack }: ProgressDashboardP
         </select>
       </div>
 
-      {/* Progress Matrix */}
-      <section className="space-y-4">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          Lưới tiến độ bài học
-        </h2>
-        {visibleTracks.map((track) => {
-          const allIds = track.modules.flatMap((m) => m.lessonIds);
-          return (
+      {/* Tầng 1: 4 ô chỉ số học tập */}
+      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+          <p className="text-sm text-[var(--text-muted)]">Bài đã hoàn thành</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-[var(--text)] tabular-nums">
+            {completedCount}
+          </p>
+        </div>
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+          <p className="text-sm text-[var(--text-muted)]">Điểm Quiz trung bình</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-[var(--text)] tabular-nums">
+            {avgQuiz !== null ? `${avgQuiz}%` : '—'}
+          </p>
+        </div>
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+          <p className="text-sm text-[var(--text-muted)]">Bài cần ôn lại</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-[var(--warning)] tabular-nums">
+            {reviewList.length}
+          </p>
+        </div>
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+          <p className="text-sm text-[var(--text-muted)]">Ghi chú đã viết</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-[var(--text)] tabular-nums">
+            {notesList.length}
+          </p>
+        </div>
+      </section>
+
+      {/* Tầng 2: 2 cột */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        {/* Cột trái: Bản đồ tiến độ phân theo tuần */}
+        <section className="space-y-4 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-[var(--text)]">Bản đồ tiến độ</h2>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[var(--success)]" /> Đã xong
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[var(--accent)]" /> Đang học
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[var(--warning)]" /> Cần ôn
+              </span>
+            </div>
+          </div>
+
+          {visibleTracks.map((track) => (
             <div
               key={track.slug}
-              className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4"
+              className="space-y-5 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5"
             >
-              <p className="mb-3 text-sm font-medium text-[var(--text)]">{track.title}</p>
-              <div className="flex flex-wrap gap-2">
-                {allIds.map((id) => {
-                  const lesson = lessonsByTrack[track.slug]?.[id];
-                  const status = store?.progress[makeKey(track.slug, id)]?.status;
+              <p className="text-base font-semibold text-[var(--text)]">{track.title}</p>
+              {track.modules.map((mod) => (
+                <div key={mod.id} className="space-y-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    {mod.title}
+                  </p>
+                  <div className="flex flex-wrap gap-2.5">
+                    {mod.lessonIds.map((id) => {
+                      const lesson = lessonsByTrack[track.slug]?.[id];
+                      const status = store?.progress[makeKey(track.slug, id)]?.status;
+                      return (
+                        <Link
+                          key={id}
+                          href={`/tracks/${track.slug}/${id}`}
+                          title={lesson?.title ?? id}
+                          className={`flex h-[44px] w-[44px] items-center justify-center rounded-md border font-mono text-sm font-medium tabular-nums transition-opacity hover:opacity-80 ${statusColor(
+                            status
+                          )}`}
+                        >
+                          {lesson?.orderLabel ?? id}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </section>
+
+        {/* Cột phải: Cần ôn / Ghi chú / Quản lý dữ liệu */}
+        <aside className="space-y-6 lg:col-span-5">
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
+            <h2 className="text-base font-semibold text-[var(--text)]">Danh sách cần ôn lại</h2>
+            {reviewList.length === 0 ? (
+              <p className="mt-2 text-sm text-[var(--text-muted)]">Không có bài nào cần ôn.</p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {reviewList.map((p) => {
+                  const lesson = lessonsByTrack[p.track_slug]?.[p.lesson_id];
                   return (
-                    <Link
-                      key={id}
-                      href={`/tracks/${track.slug}/${id}`}
-                      title={lesson?.title ?? id}
-                      className={`flex h-9 w-9 items-center justify-center rounded-md border font-mono text-xs tabular-nums transition-opacity hover:opacity-80 ${statusColor(
-                        status
-                      )}`}
-                    >
-                      {lesson?.orderLabel ?? id}
-                    </Link>
+                    <li key={makeKey(p.track_slug, p.lesson_id)}>
+                      <Link
+                        href={`/tracks/${p.track_slug}/${p.lesson_id}`}
+                        className="block text-sm text-[var(--text-body)] hover:text-[var(--accent)]"
+                      >
+                        <span className="font-mono text-[var(--warning)]">
+                          {lesson?.orderLabel ?? p.lesson_id}
+                        </span>{' '}
+                        · {lesson?.title ?? p.lesson_id}
+                      </Link>
+                    </li>
                   );
                 })}
-              </div>
-            </div>
-          );
-        })}
-      </section>
-
-      {/* Quản lý dữ liệu */}
-      <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
-        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          Quản lý dữ liệu (LocalStorage)
-        </h2>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={handleExport}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[var(--border)] px-3 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface-hover)]"
-          >
-            <Download size={14} strokeWidth={1.5} />
-            <span>Xuất JSON</span>
-          </button>
-
-          <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border)] px-3 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface-hover)]">
-            <Upload size={14} strokeWidth={1.5} />
-            <span>Nhập JSON</span>
-            <input type="file" accept="application/json" onChange={handleImport} className="hidden" />
-          </label>
-
-          <button
-            type="button"
-            onClick={() => setShowReset((v) => !v)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[var(--error)]/40 px-3 text-xs font-medium text-[var(--error)] hover:bg-[var(--error)]/10"
-          >
-            <Trash2 size={14} strokeWidth={1.5} />
-            <span>Đặt lại tiến độ</span>
-          </button>
-        </div>
-
-        {showReset && (
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
-            <input
-              type="text"
-              value={resetText}
-              onChange={(e) => setResetText(e.target.value)}
-              placeholder="Gõ RESET để xác nhận"
-              className="h-9 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-xs text-[var(--text)]"
-            />
-            <button
-              type="button"
-              disabled={resetText !== 'RESET'}
-              onClick={handleReset}
-              className="h-9 rounded-md bg-[var(--error)] px-3 text-xs font-medium text-white disabled:opacity-40"
-            >
-              Xác nhận xóa
-            </button>
+              </ul>
+            )}
           </div>
-        )}
-      </section>
+
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
+            <h2 className="mb-3 text-base font-semibold text-[var(--text)]">
+              Quản lý dữ liệu (LocalStorage)
+            </h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleExport}
+                className="inline-flex h-10 items-center gap-1.5 rounded-md border border-[var(--border)] px-3.5 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-hover)]"
+              >
+                <Download size={15} strokeWidth={1.5} />
+                <span>Xuất JSON</span>
+              </button>
+
+              <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border)] px-3.5 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-hover)]">
+                <Upload size={15} strokeWidth={1.5} />
+                <span>Nhập JSON</span>
+                <input type="file" accept="application/json" onChange={handleImport} className="hidden" />
+              </label>
+
+              <button
+                type="button"
+                onClick={() => setShowReset((v) => !v)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-md border border-[var(--error)]/40 px-3.5 text-sm font-medium text-[var(--error)] hover:bg-[var(--error)]/10"
+              >
+                <Trash2 size={15} strokeWidth={1.5} />
+                <span>Đặt lại tiến độ</span>
+              </button>
+            </div>
+
+            {showReset && (
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
+                <input
+                  type="text"
+                  value={resetText}
+                  onChange={(e) => setResetText(e.target.value)}
+                  placeholder="Gõ RESET để xác nhận"
+                  className="h-10 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-sm text-[var(--text)]"
+                />
+                <button
+                  type="button"
+                  disabled={resetText !== 'RESET'}
+                  onClick={handleReset}
+                  className="h-10 rounded-md bg-[var(--error)] px-4 text-sm font-medium text-white disabled:opacity-40"
+                >
+                  Xác nhận xóa
+                </button>
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
     </main>
   );
 }
